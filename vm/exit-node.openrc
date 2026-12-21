@@ -1,0 +1,10 @@
+#!/sbin/openrc-run
+description="Forward the web traffic of Tailnet members"
+depend() {
+    need klokast-storage
+    # The filter must exist before the VM has a network.
+    before klokast-network
+}
+start() {
+    /usr/local/libexec/exit-start
+}
