@@ -6,5 +6,5 @@ depend() {
     before klokast-network
 }
 start() {
-    /usr/local/libexec/exit-start
+    /usr/local/libexec/exit-node/start
 }

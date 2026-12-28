@@ -1,22 +1,10 @@
 #!/usr/sbin/nft -f
+# The filter of the forwarded traffic and of the VM itself. The Platform filters the incoming traffic.
 # exit-start defines gateway: the router of the zone, which is also the DNS resolver.
 # Exit clients reach only public destinations.
 define non_public = { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, 198.18.0.0/15, 224.0.0.0/4, 240.0.0.0/4 }
 
-flush ruleset
-table inet filter {
- chain input {
-  type filter hook input priority 0; policy drop;
-  iifname "lo" accept
-  ct state established,related accept
-  ct state invalid drop
-  ip protocol icmp accept
-  meta l4proto ipv6-icmp accept
-  iifname "eth0" udp dport 41641 accept
-  # Exit DNS: clients query the Tailscale peer API, which has no fixed port.
-  # tailscaled is the only listener; its own grant filter runs first.
-  iifname "tailscale0" tcp dport 1024-65535 accept
- }
+table inet exit_node {
  chain forward {
   type filter hook forward priority 0; policy drop;
   tcp flags syn tcp option maxseg size set rt mtu
@@ -38,7 +26,7 @@ table inet filter {
   oifname "tailscale0" accept
  }
 }
-table ip nat {
+table ip exit_node {
  chain postrouting {
   type nat hook postrouting priority 100; policy accept;
   oifname "eth0" ip saddr 100.64.0.0/10 masquerade

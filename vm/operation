@@ -1,0 +1,27 @@
+#!/bin/sh
+# The operations (doc/connectors.md#operations in klokast/klokast-box): the Platform runs this as `nobody`
+# with the ID of a declared operation. The exit status is the result.
+set -u
+. /etc/klokast-app.conf
+
+health() {
+    if [ "$(cat /proc/sys/net/ipv4/ip_forward)" != 1 ]; then
+        echo 'The VM does not forward traffic: its filter did not load.'
+        return 1
+    fi
+    # The same name and port that Tailscale needs. A client gets its names from the same resolver.
+    if ! nslookup controlplane.tailscale.com "$KLOKAST_GATEWAY" >/dev/null 2>&1; then
+        echo "The router $KLOKAST_GATEWAY does not resolve names."
+        return 1
+    fi
+    if ! nc -z -w 10 controlplane.tailscale.com 443; then
+        echo 'The VM does not reach the Internet on TCP 443.'
+        return 1
+    fi
+    echo 'The VM forwards web traffic, resolves names and reaches the Internet.'
+}
+
+case "$1" in
+    health) health ;;
+    *) echo "unknown operation $1"; exit 1 ;;
+esac

@@ -12,9 +12,6 @@ There is no IPv6 exit.
 
 ## Install
 
-You need a free address in the zone `dmz` of the box, declared in the Klokast
-Instance as `apps.exit-node.app-vms.exit.<box>.vm-ipv4-address`. Then:
-
 ```sh
 kk connector add exit-node \
   --repository https://github.com/klokast/klokast-exit \
@@ -43,6 +40,7 @@ node, which resolves them through the router of the box.
 | File | Purpose |
 | --- | --- |
 | `platform-resources.yml` | The manifest: the VM, its network flows and its image recipe |
-| `vm/exit.nft` | The packet filter and the address translation |
+| `vm/exit.nft` | The filter of the forwarded traffic and the address translation |
 | `vm/exit-start` | Loads the filter, checks it, then enables forwarding |
 | `vm/exit-node.openrc` | The service; it starts before the VM has a network |
+| `vm/operation` | `health`: does the VM forward traffic and reach the Internet? `kk status BOX-exit` shows it |
