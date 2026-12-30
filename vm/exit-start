@@ -3,7 +3,7 @@
 set -eu
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 . /etc/klokast-app.conf
-nft --define gateway="$KLOKAST_GATEWAY" --file /etc/exit-node.nft
+nft --define gateway="$KLOKAST_GATEWAY" --define tailscale_port="$KLOKAST_TAILSCALE_PORT" --file /etc/exit-node.nft
 nft list chain inet exit_node forward | grep -q 'policy drop'
 nft list chain ip exit_node postrouting | grep -q masquerade
 echo 1 >/proc/sys/net/ipv4/ip_forward

@@ -1,6 +1,6 @@
 #!/usr/sbin/nft -f
 # The filter of the forwarded traffic and of the VM itself. The Platform filters the incoming traffic.
-# exit-start defines gateway: the router of the zone, which is also the DNS resolver.
+# exit-start defines gateway: the router of the zone, which is also the DNS resolver; and tailscale_port.
 # Exit clients reach only public destinations.
 define non_public = { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, 198.18.0.0/15, 224.0.0.0/4, 240.0.0.0/4 }
 
@@ -10,6 +10,8 @@ table inet exit_node {
   tcp flags syn tcp option maxseg size set rt mtu
   ct state established,related accept
   ct state invalid drop
+  # There is no IPv6 exit: the IPv6 address of the VM is only for its own Tailscale.
+  iifname "tailscale0" oifname "eth0" meta nfproto ipv6 reject with icmpx admin-prohibited
   iifname "tailscale0" oifname "eth0" ip daddr $non_public drop
   iifname "tailscale0" oifname "eth0" tcp dport { 80, 443 } accept
   iifname "tailscale0" oifname "eth0" udp dport { 443 } accept
@@ -20,6 +22,10 @@ table inet exit_node {
   ct state established,related accept
   ip daddr $gateway udp dport 53 accept
   ip daddr $gateway tcp dport 53 accept
+  # IPv6 carries only the Tailscale of the VM. Connection tracking does not cover neighbor discovery.
+  oifname "eth0" icmpv6 type { nd-neighbor-solicit, nd-neighbor-advert } accept
+  oifname "eth0" ip6 daddr 2000::/3 udp sport $tailscale_port udp dport { 3478, 41641-41651, 42000-43023 } meta skuid "root" accept
+  oifname "eth0" meta nfproto ipv6 reject with icmpx admin-prohibited
   oifname "eth0" ip daddr $non_public drop
   oifname "eth0" tcp dport 443 accept
   oifname "eth0" udp dport { 3478, 41641 } accept
